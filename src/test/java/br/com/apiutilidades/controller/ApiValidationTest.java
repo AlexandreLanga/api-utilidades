@@ -11,9 +11,11 @@ import br.com.apiutilidades.dto.WeatherResponse;
 import br.com.apiutilidades.config.ApiKeyConfig;
 import br.com.apiutilidades.config.ApiKeyInterceptor;
 import br.com.apiutilidades.config.CacheConfig;
+import br.com.apiutilidades.client.RiotPlatform;
 import br.com.apiutilidades.exception.GlobalExceptionHandler;
 import br.com.apiutilidades.service.AddressService;
 import br.com.apiutilidades.service.WeatherService;
+import br.com.apiutilidades.service.RiotService;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@WebMvcTest(value = {AddressController.class, WeatherController.class},
+@WebMvcTest(value = {AddressController.class, WeatherController.class, RiotController.class},
         properties = {"openweather.api-key=test-key", "api.jwt-secret=test-api-secret"})
 @Import({GlobalExceptionHandler.class, CacheConfig.class, ApiKeyConfig.class})
 class ApiValidationTest {
@@ -37,6 +39,50 @@ class ApiValidationTest {
 
     @MockitoBean
     private WeatherService weatherService;
+
+    @MockitoBean
+    private RiotService riotService;
+
+    @Test
+    void returnsRiotProfileUsingDefaultServer() throws Exception {
+        when(riotService.profile("Nome", "BR1", RiotPlatform.BR1))
+                .thenReturn(new RiotService.Profile("Nome", "BR1", RiotPlatform.BR1, 123, List.of(), List.of(),
+                        "puuid", 1, "https://example.test/icon.png"));
+        mockMvc.perform(apiGet("/api/v1/riot/conta").param("gameName", "Nome").param("tagLine", "BR1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nivel").value(123))
+                .andExpect(jsonPath("$.servidor").value("BR1"))
+                .andExpect(jsonPath("$.elos").isArray());
+    }
+
+    @Test
+    void rejectsInvalidRiotParametersAndRequiresApiKey() throws Exception {
+        mockMvc.perform(apiGet("/api/v1/riot/conta").param("gameName", "Nome")
+                        .param("tagLine", "BR1").param("servidor", "invalid"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(apiGet("/api/v1/riot/conta").param("gameName", " ").param("tagLine", "BR1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/riot/conta").param("gameName", "Nome").param("tagLine", "BR1"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void exposesSeparateRiotResourcesAndValidatesParameters() throws Exception {
+        when(riotService.matches("Nome", "BR1", RiotPlatform.BR1))
+                .thenReturn(new RiotService.MatchHistory(0, List.of(), List.of()));
+        when(riotService.currentGame("Nome", "BR1", RiotPlatform.BR1))
+                .thenReturn(new RiotService.CurrentGame(false, null));
+        when(riotService.challenges("Nome", "BR1", RiotPlatform.BR1))
+                .thenReturn(new RiotService.Challenges(null, java.util.Map.of(), null, List.of()));
+        mockMvc.perform(apiGet("/api/v1/riot/partidas").param("gameName", "Nome").param("tagLine", "BR1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.partidasAnalisadas").value(0));
+        mockMvc.perform(apiGet("/api/v1/riot/partida-atual").param("gameName", "Nome").param("tagLine", "BR1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.disponivel").value(false));
+        mockMvc.perform(apiGet("/api/v1/riot/desafios").param("gameName", "Nome").param("tagLine", "BR1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.challenges").isArray());
+        mockMvc.perform(apiGet("/api/v1/riot/desafios").param("gameName", "Nome"))
+                .andExpect(status().isBadRequest());
+    }
 
     @Test
     void rejectsApiRequestWithoutApiKey() throws Exception {
