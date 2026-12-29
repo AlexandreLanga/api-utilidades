@@ -11,7 +11,7 @@ public class CacheConfig {
 
     @Bean
     CacheManager cacheManager() {
-        CaffeineCacheManager cacheManager = new CaffeineCacheManager("addresses");
+        CaffeineCacheManager cacheManager = new CaffeineCacheManager("addresses", "riotDataDragon");
         cacheManager.setCaffeine(com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofHours(24))
             .maximumSize(10_000)

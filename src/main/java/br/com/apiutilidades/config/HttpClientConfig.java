@@ -23,6 +23,11 @@ public class HttpClientConfig {
         return createClient(builder, "https://api.openweathermap.org");
     }
 
+    @Bean(name="riotRestClient")
+    RestClient riotRestClient(RestClient.Builder builder) {
+        return createClient(builder, "https://americas.api.riotgames.com");
+    }
+
     private RestClient createClient(RestClient.Builder builder, String baseUrl) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT)

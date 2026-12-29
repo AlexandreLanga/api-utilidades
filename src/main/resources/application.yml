@@ -25,6 +25,8 @@ api:
     window: ${API_RATE_LIMIT_WINDOW:1m}
 openweather:
   api-key: ${OPENWEATHER_API_KEY:}
+riot:
+  api-key: ${RIOT_API_KEY:}
 management:
   endpoints:
     web:

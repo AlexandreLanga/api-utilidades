@@ -21,7 +21,7 @@ public class GlobalExceptionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler({AddressNotFoundException.class, CityNotFoundException.class})
+    @ExceptionHandler({AddressNotFoundException.class, CityNotFoundException.class, RiotAccountNotFoundException.class})
     ResponseEntity<ProblemDetail> handleNotFound(RuntimeException exception, HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
