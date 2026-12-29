@@ -1,6 +1,8 @@
 spring:
   application:
     name: api-utilidades
+  config:
+    import: optional:file:.env[.properties]
   cache:
     type: caffeine
   mvc:
