@@ -222,6 +222,26 @@
         font-size: 12px;
       }
 
+      .api-key-panel {
+        display: grid;
+        gap: 8px;
+        margin: 0 0 18px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+
+      .api-key-panel p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .api-key-panel .key-error {
+        color: var(--error);
+      }
+
       .endpoint-list {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -516,9 +536,23 @@
           <p>As respostas aparecem em JSON logo abaixo de cada consulta.</p>
         </div>
 
-        <label for="api-key">Chave de API (X-API-KEY)
-          <input id="api-key" type="password" autocomplete="off" placeholder="Informe o JWT_SECRET configurado no servidor" />
-        </label>
+        <div class="api-key-panel">
+          <label for="api-key"
+            >Chave de acesso da API Utilidades (X-API-KEY)
+            <input
+              id="api-key"
+              type="password"
+              autocomplete="off"
+              aria-describedby="api-key-help api-key-error"
+              placeholder="Informe o JWT_SECRET configurado no servidor"
+            />
+          </label>
+          <p id="api-key-help">
+            Use o valor de JWT_SECRET configurado no servidor. A chave não é
+            armazenada no navegador.
+          </p>
+          <p id="api-key-error" class="key-error" role="status"></p>
+        </div>
 
         <datalist id="riot-servidores">
           <option value="BR1"></option>
@@ -939,6 +973,20 @@
     </footer>
 
     <script>
+      const apiKeyInput = document.getElementById("api-key");
+      const apiKeyError = document.getElementById("api-key-error");
+
+      const showApiKeyError = (message) => {
+        apiKeyError.textContent = message;
+        apiKeyInput.setAttribute("aria-invalid", "true");
+        apiKeyInput.focus();
+      };
+
+      apiKeyInput.addEventListener("input", () => {
+        apiKeyError.textContent = "";
+        apiKeyInput.removeAttribute("aria-invalid");
+      });
+
       const responseMessage = (body, fallback) => {
         try {
           const problem = JSON.parse(body);
@@ -954,6 +1002,15 @@
           const button = form.querySelector("button");
           const buttonText = button.textContent;
           const response = form.parentElement.querySelector(".response");
+          if (!apiKeyInput.value.trim()) {
+            response.classList.add("visible", "error");
+            response.textContent =
+              "Informe a chave de acesso da API Utilidades antes de consultar.";
+            showApiKeyError(
+              "Informe o JWT_SECRET configurado no servidor para realizar consultas.",
+            );
+            return;
+          }
           const values = new FormData(form);
           const endpoint = form.dataset.endpoint;
           const path =
@@ -987,7 +1044,7 @@
             const result = await fetch(path, {
               headers: {
                 Accept: "application/json",
-                "X-API-KEY": document.getElementById("api-key").value,
+                "X-API-KEY": apiKeyInput.value,
               },
             });
             const body = await result.text();
@@ -1000,8 +1057,17 @@
                 `A API respondeu com HTTP ${result.status}.`,
               );
             }
-            response.textContent = `HTTP ${result.status} ${result.statusText}\n\n${formattedBody}`;
+            const authHelp =
+              result.status === 401
+                ? "Chave de acesso inválida. Confira o JWT_SECRET configurado no servidor; não use a RIOT_API_KEY.\n\n"
+                : "";
+            response.textContent = `HTTP ${result.status} ${result.statusText}\n\n${authHelp}${formattedBody}`;
             response.classList.toggle("error", !result.ok);
+            if (result.status === 401) {
+              showApiKeyError(
+                "Chave inválida. Confira o valor de JWT_SECRET configurado no servidor.",
+              );
+            }
           } catch {
             response.textContent =
               "Não foi possível conectar à API. Verifique se a aplicação está em execução e tente novamente.";
