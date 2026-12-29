@@ -34,6 +34,10 @@ class ApplicationStartupTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("API Utilidades")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/enderecos/{cep}")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/enderecos/busca")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/riot/conta")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/riot/partidas")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/riot/desafios")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/api/v1/riot/partida-atual")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("X-API-KEY")));
     }
 }
